@@ -1,11 +1,12 @@
 
+
 name: DB FOOTBALL 2027 PSP Build
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - '**'
+      - '**.zip'
       - '.github/workflows/main.yml'
 
 jobs:
@@ -13,31 +14,25 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
+      - name: Download source
         uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Extract PSP project
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build build-essential
+          unzip -q DB_FOOTBALL_2027_PSP_V2_0_SOURCE_FIXED.zip -d extracted
+          test -f extracted/DB_FOOTBALL_2027_PSP_V2_0/Makefile
 
-      - name: Check project files
+      - name: Build with PSP SDK
         run: |
-          echo "Checking DB FOOTBALL 2027 source..."
-          find . -maxdepth 3 -type f | head -100
+          docker pull pspdev/pspdev:latest
+          docker run --rm \
+            -v "$PWD/extracted/DB_FOOTBALL_2027_PSP_V2_0:/source" \
+            -w /source \
+            pspdev/pspdev:latest make
 
-      - name: Build project
-        run: |
-          if [ -f CMakeLists.txt ]; then
-            cmake -S . -B build -G Ninja
-            cmake --build build --parallel 2
-          else
-            echo "No CMakeLists.txt found. PSP compilation requires the project's actual build configuration."
-            exit 1
-          fi
-
-      - name: Upload build output
+      - name: Upload PSP game
         uses: actions/upload-artifact@v4
         with:
-          name: DB-FOOTBALL-2027-PSP-BUILD
-          path: build/
+          name: DB-FOOTBALL-2027-PPSSPP
+          path: extracted/DB_FOOTBALL_2027_PSP_V2_0/EBOOT.PBP
+          if-no-files-found: error
