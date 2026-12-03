@@ -1,0 +1,43 @@
+
+name: DB FOOTBALL 2027 PSP Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**'
+      - '.github/workflows/main.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential
+
+      - name: Check project files
+        run: |
+          echo "Checking DB FOOTBALL 2027 source..."
+          find . -maxdepth 3 -type f | head -100
+
+      - name: Build project
+        run: |
+          if [ -f CMakeLists.txt ]; then
+            cmake -S . -B build -G Ninja
+            cmake --build build --parallel 2
+          else
+            echo "No CMakeLists.txt found. PSP compilation requires the project's actual build configuration."
+            exit 1
+          fi
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: DB-FOOTBALL-2027-PSP-BUILD
+          path: build/
